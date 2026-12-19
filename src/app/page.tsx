@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { useAppContext } from "@/context/AppContext";
 import { PathPicker } from "@/components/PathPicker";
@@ -41,7 +41,7 @@ export default function HomePage() {
   const [opacityOverride, setOpacityOverride] = useState(0.6);
   const [previewVideoSrc, setPreviewVideoSrc] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const lastProfileId = useRef<string | null>(null);
+  const [syncedProfileId, setSyncedProfileId] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -52,12 +52,6 @@ export default function HomePage() {
     })();
   }, []);
 
-  // Persist settings once loaded
-  useEffect(() => {
-    if (!loaded) return;
-    saveBatchSettings(settings).catch(() => {});
-  }, [settings, loaded]);
-
   const activeProfile = useMemo(
     () => profiles.find((p) => p.id === settings.activeProfileId) ?? null,
     [profiles, settings.activeProfileId],
@@ -67,21 +61,20 @@ export default function HomePage() {
   // profile ki saved values se auto-fill karo. User neeche se ye override
   // kar sakta hai — us override ko is profile-switch ke baad tak yaad rakha
   // jata hai (jab tak dobara profile na badle).
-  useEffect(() => {
-    if (!activeProfile) return;
-    if (lastProfileId.current === activeProfile.id) return;
-    lastProfileId.current = activeProfile.id;
+  // Effect ki jagah render ke dauran adjust karo (React ka recommended
+  // pattern) — profile badalte hi nayi values isi render mein aa jati hain.
+  if (activeProfile && syncedProfileId !== activeProfile.id) {
+    setSyncedProfileId(activeProfile.id);
     setLogoPathOverride(activeProfile.logoPath);
     setOpacityOverride(activeProfile.opacity);
-  }, [activeProfile]);
+  }
 
   // Sirf default/sample video se preview — koi manual file-picker nahi. Ye
   // ab asal video FILE hai (frame-extract nahi), isliye play bhi hoti hai.
   useEffect(() => {
-    if (!activeProfile) {
-      setPreviewVideoSrc(null);
-      return;
-    }
+    // Profile na ho to picker render hi nahi hota, is liye preview src ko
+    // null se sync karne ki zaroorat nahi.
+    if (!activeProfile) return;
     let cancelled = false;
     const aspect = getAspectForResolution(
       activeProfile.resolutionLabel,
@@ -100,10 +93,21 @@ export default function HomePage() {
     };
   }, [activeProfile]);
 
-  // settings.logoPath ko override ke sath sync rakho (batch isi se run hoti hai)
+  // settings.logoPath hamesha override wali value rakhe (batch isi se run
+  // hoti hai) — effect se sync karne ki bajaye derived value banao.
+  const effectiveSettings = useMemo(
+    () =>
+      settings.logoPath === logoPathOverride
+        ? settings
+        : { ...settings, logoPath: logoPathOverride },
+    [settings, logoPathOverride],
+  );
+
+  // Persist settings once loaded
   useEffect(() => {
-    setSettings((s) => (s.logoPath === logoPathOverride ? s : { ...s, logoPath: logoPathOverride }));
-  }, [logoPathOverride]);
+    if (!loaded) return;
+    saveBatchSettings(effectiveSettings).catch(() => {});
+  }, [effectiveSettings, loaded]);
 
   const effectiveProfile: LogoProfile | null = activeProfile
     ? { ...activeProfile, opacity: opacityOverride, logoPath: logoPathOverride }
@@ -220,7 +224,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <BatchRunner settings={settings} profile={effectiveProfile} />
+          <BatchRunner settings={effectiveSettings} profile={effectiveProfile} />
         </div>
 
         <div>

@@ -25,16 +25,6 @@ export function BatchRunner({ settings, profile }: BatchRunnerProps) {
   const [error, setError] = useState<string | null>(null);
   const unlistenRef = useRef<(() => void) | null>(null);
 
-  useEffect(() => {
-    onBatchProgress(handleEvent).then((un) => {
-      unlistenRef.current = un;
-    });
-    return () => {
-      unlistenRef.current?.();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   function handleEvent(e: BatchProgressEvent) {
     if (e.kind === "start") {
       setRows([]);
@@ -65,6 +55,16 @@ export function BatchRunner({ settings, profile }: BatchRunnerProps) {
     copy[realIdx] = { ...copy[realIdx], ...patch };
     return copy;
   }
+
+  useEffect(() => {
+    onBatchProgress(handleEvent).then((un) => {
+      unlistenRef.current = un;
+    });
+    return () => {
+      unlistenRef.current?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const canStart =
     !running &&

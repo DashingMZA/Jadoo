@@ -45,6 +45,9 @@ export function Sidebar() {
   const [version, setVersion] = useState<string | null>(null);
 
   useEffect(() => {
+    // localStorage sirf client pe hai aur pehla render server jaisa rakhna
+    // hai (hydration mismatch na ho), is liye mount pe parhna zaroori hai.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
     getAppInfo()
       .then((info) => setVersion(info.version))

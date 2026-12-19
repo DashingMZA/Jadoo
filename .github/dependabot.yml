@@ -27,6 +27,11 @@ updates:
           - "patch"
     labels:
       - "dependencies"
+    # typescript-eslint does not support TypeScript 7 yet (ESLint
+    # crashes on load); keep typescript on 6.x until it does.
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "cargo"
     directory: "/src-tauri"
