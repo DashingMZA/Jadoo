@@ -1,9 +1,9 @@
 [package]
 name = "jadoo"
-version = "1.0.18"
+version = "1.0.19"
 description = "Jadoo — batch video logo overlay desktop app"
 authors = ["Zaheer Ahmad"]
-homepage = "https://jadoo.cyou"
+homepage = "https://jadoo.bond"
 repository = "https://github.com/DashingMZA/Jadoo"
 license = "MIT"
 edition = "2024"
